@@ -227,7 +227,15 @@ export default function App() {
 				</p>
 				<p className='text-red-300'>{launchError}</p>
 				{launchError?.startsWith('Game path') || (
-					<p className='text-xs'>you might want to check your connection, or reconnect the account.</p>
+					<>
+						{launchError?.includes('HTTP error: 400') ? (
+							<p className='text-sm'>You might want to reconnect your account.</p>
+						) : (
+							<p className='text-sm'>
+								You might want to check your connection, or reconnect the account.
+							</p>
+						)}
+					</>
 				)}
 			</Modal>
 

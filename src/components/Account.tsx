@@ -189,6 +189,12 @@ function ModalAccountShare({ accountId, open, onClose }: { accountId: string; op
 					{refreshError && (
 						<div className='mt-2 rounded-md bg-red-900/50 p-3 text-base text-red-200'>
 							Refresh failed: {refreshError}
+							{refreshError.includes('HTTP error: 400') && (
+								<>
+									<br />
+									You might want to reconnect your account.
+								</>
+							)}
 						</div>
 					)}
 				</>
