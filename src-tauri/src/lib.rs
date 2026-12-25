@@ -23,6 +23,13 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
+            // show the window after 1.5 sec if the app didn't load yet to prevent the user from thinking the app didn't start
+            let window = app.get_webview_window("main").unwrap();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs_f32(1.5)).await;
+                let _ = window.show();
+            });
+
             let cache_path = app.path().app_cache_dir().unwrap().join("cache.redb");
             std::fs::create_dir_all(cache_path.parent().unwrap()).unwrap();
             let cache = Cache::new(cache_path.to_str().unwrap());
