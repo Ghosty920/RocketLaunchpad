@@ -11,6 +11,7 @@ import { ConfigContext, existsGamePath } from './ConfigProvider';
 import { checkForUpdates } from './components/Updater';
 import LiveGame from './pages/LiveGame';
 import AccountsList from './components/AccountList';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 function HeaderImage({
 	src,
@@ -52,6 +53,8 @@ export default function App() {
 	const { config, firstLoaded: configFirstLoaded } = useContext(ConfigContext)!;
 
 	useEffect(() => {
+		getCurrentWindow().show();
+
 		invoke<Account[]>('get_accounts').then((accounts: Account[]) => {
 			setAccounts(accounts);
 		});
