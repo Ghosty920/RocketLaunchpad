@@ -236,21 +236,22 @@ function PlayerLine({
 	const [isBot, setIsBot] = useState<boolean>(false);
 
 	const [highestRank, setHighestRank] = useState<[string, string] | null>(null);
-	const [cancelled, setCancelled] = useState(false);
+	// only the latest request is allowed to update the state
+	const requestRef = useRef(0);
 
 	function fetchStats() {
-		if (cancelled) return;
+		const requestId = ++requestRef.current;
 		setError(null);
 
 		if (player.PrimaryId.startsWith('Unknown')) setIsBot(true);
 		else {
 			getStats(player)
 				.then(data => {
-					if (cancelled) return;
+					if (requestId !== requestRef.current) return;
 					setStats(data);
 				})
 				.catch((err: Error) => {
-					if (cancelled) return;
+					if (requestId !== requestRef.current) return;
 					console.error(err);
 					setError(err.toString());
 				});
@@ -258,10 +259,9 @@ function PlayerLine({
 	}
 
 	useEffect(() => {
-		setCancelled(false);
 		fetchStats();
 		return () => {
-			setCancelled(true);
+			requestRef.current++;
 		};
 	}, [player.PrimaryId]);
 
@@ -360,21 +360,28 @@ export default function LiveGame({ switchPage }: { switchPage: (page: React.Reac
 		const unlisten = listen<Payload>('stats-update', event => {
 			const { Game, Players, MatchGuid } = event.payload;
 			if (MatchGuid === '') return; // freeplay
-			const matchChanged = MatchGuid !== matchGuid;
+			const matchChanged = MatchGuid !== stateRef.current.matchGuid;
+
+			// team scores must be updated on every message
+			setTeams(Game.Teams);
+
+			// keep the players frozen once the match is over
+			if (!Game.bHasWinner || matchChanged) {
+				setPlayers(Players);
+			}
 
 			if (!Game.bHasWinner) {
 				setWinner(null);
-				setPlayers(Players);
 			}
 
 			if (matchChanged) {
 				setError(null);
 				setWinner(null);
 				setMatchGuid(MatchGuid);
-				setTeams(Game.Teams);
+				stateRef.current.matchGuid = MatchGuid;
 			}
 
-			if ((!winner || matchChanged) && Game.bHasWinner) {
+			if ((stateRef.current.winner === null || matchChanged) && Game.bHasWinner) {
 				const winningTeam = getWinningTeam(event.payload);
 				setWinner(winningTeam.TeamNum);
 				console.log('Winner:', winningTeam.Name);
